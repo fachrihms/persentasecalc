@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Persentase</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --panel: #141414;
+      --border: #2a2a2a;
+      --accent: #e8ff00;
+      --accent2: #ff6b35;
+      --text: #f0f0f0;
+      --muted: #555;
+      --result-bg: #0a0a0a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(232,255,0,0.04) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(255,107,53,0.04) 0%, transparent 50%);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    header h1 span { color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; margin-top: 8px; letter-spacing: 2px; text-transform: uppercase; }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* TABS */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      border: none;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 14px 8px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-right: 1px solid var(--border);
+      transition: all 0.2s;
+      line-height: 1.4;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn:hover { color: var(--text); background: #1a1a1a; }
+    .tab-btn.active { color: var(--accent); background: #1c1c00; border-bottom: 2px solid var(--accent); }
+
+    /* PANEL */
+    .calc-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: 28px;
+    }
+
+    .mode { display: none; }
+    .mode.active { display: block; }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--result-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      padding: 14px 52px 14px 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      -moz-appearance: textfield;
+      caret-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder, input[type="number"]::placeholder {
+      color: #333;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,255,0,0.07), inset 0 0 0 1px rgba(232,255,0,0.05);
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .unit {
+      position: absolute;
+      right: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .formula-hint {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .formula-hint b { color: var(--accent); font-weight: 400; }
+
+    /* RESULT */
+    .result-box {
+      background: var(--result-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 20px 16px;
+      margin-top: 4px;
+      min-height: 80px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .result-box.has-result { border-color: var(--accent); }
+    .result-box.has-result::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .result-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+
+    .result-value {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(26px, 6vw, 42px);
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      word-break: break-all;
+      transition: all 0.3s;
+    }
+
+    .result-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: #1a1a1a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 4px 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { border-color: #00ff88; color: #00ff88; }
+
+    /* BADGES */
+    .badges {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #1a1a1a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .badge:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* HISTORY */
+    .history-section { margin-top: 24px; }
+    .history-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .history-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .history-item {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .history-item:hover { border-color: #333; }
+    .history-item .h-expr { color: var(--muted); }
+    .history-item .h-val { color: var(--accent); font-weight: 700; }
+
+    .no-history { color: var(--muted); font-size: 12px; text-align: center; padding: 16px 0; }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 11px;
+      color: #333;
+      letter-spacing: 1px;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop { animation: pop 0.25s ease; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>% <span>KALKULATOR</span></h1>
+  <p>Hitung persentase cepet & simpel</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(0)">X% dari Y</button>
+    <button class="tab-btn" onclick="switchTab(1)">X adalah<br>berapa %?</button>
+    <button class="tab-btn" onclick="switchTab(2)">Naik /<br>Turun %</button>
+  </div>
+
+  <div class="calc-panel">
+
+    <!-- MODE 0: Berapa X% dari Y -->
+    <div class="mode active" id="mode0">
+      <div class="formula-hint">Formula: <b>( persen / 100 ) × angka</b></div>
+      <div class="field">
+        <label>Persentase</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="decimal" id="m0_pct" placeholder="30" oninput="fmtInput(this, false); calc0()" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Dari angka</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="numeric" id="m0_num" placeholder="5.700.000" oninput="fmtInput(this, true); calc0()" />
+        </div>
+        <div class="badges" id="m0_quick">
+          <div class="badge" onclick="setQuick('m0_num', 1000000)">1 jt</div>
+          <div class="badge" onclick="setQuick('m0_num', 5000000)">5 jt</div>
+          <div class="badge" onclick="setQuick('m0_num', 10000000)">10 jt</div>
+          <div class="badge" onclick="setQuick('m0_num', 100000000)">100 jt</div>
+          <div class="badge" onclick="setQuick('m0_num', 1000000000)">1 M</div>
+        </div>
+      </div>
+      <div class="result-box" id="m0_box">
+        <div class="result-label">Hasilnya</div>
+        <div class="result-value" id="m0_result">—</div>
+        <div class="result-sub" id="m0_sub"></div>
+        <button class="copy-btn" id="m0_copy" onclick="copyResult('m0_result','m0_copy')" style="display:none">COPY</button>
+      </div>
+    </div>
+
+    <!-- MODE 1: X adalah berapa % dari Y -->
+    <div class="mode" id="mode1">
+      <div class="formula-hint">Formula: <b>( angka1 / angka2 ) × 100</b></div>
+      <div class="field">
+        <label>Angka pertama (X)</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="numeric" id="m1_a" placeholder="1.710.000" oninput="fmtInput(this, true); calc1()" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Dari angka (Y)</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="numeric" id="m1_b" placeholder="5.700.000" oninput="fmtInput(this, true); calc1()" />
+        </div>
+        <div class="badges">
+          <div class="badge" onclick="setQuick('m1_b', 1000000)">1 jt</div>
+          <div class="badge" onclick="setQuick('m1_b', 5000000)">5 jt</div>
+          <div class="badge" onclick="setQuick('m1_b', 10000000)">10 jt</div>
+          <div class="badge" onclick="setQuick('m1_b', 100000000)">100 jt</div>
+        </div>
+      </div>
+      <div class="result-box" id="m1_box">
+        <div class="result-label">Hasilnya</div>
+        <div class="result-value" id="m1_result">—</div>
+        <div class="result-sub" id="m1_sub"></div>
+        <button class="copy-btn" id="m1_copy" onclick="copyResult('m1_result','m1_copy')" style="display:none">COPY</button>
+      </div>
+    </div>
+
+    <!-- MODE 2: Naik / Turun % -->
+    <div class="mode" id="mode2">
+      <div class="formula-hint">Formula: <b>( (baru - lama) / lama ) × 100</b></div>
+      <div class="field">
+        <label>Nilai awal (lama)</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="numeric" id="m2_old" placeholder="5.000.000" oninput="fmtInput(this, true); calc2()" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Nilai baru</label>
+        <div class="input-wrap">
+          <input type="text" inputmode="numeric" id="m2_new" placeholder="5.700.000" oninput="fmtInput(this, true); calc2()" />
+        </div>
+      </div>
+      <div class="result-box" id="m2_box">
+        <div class="result-label">Perubahan</div>
+        <div class="result-value" id="m2_result">—</div>
+        <div class="result-sub" id="m2_sub"></div>
+        <button class="copy-btn" id="m2_copy" onclick="copyResult('m2_result','m2_copy')" style="display:none">COPY</button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="history-section">
+      <div class="history-label">Riwayat</div>
+      <div class="history-list" id="historyList">
+        <div class="no-history">Belum ada kalkulasi</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>KALKULATOR % — deploy ke GitHub Pages, gratis gas</footer>
+
+<script>
+  let history = JSON.parse(localStorage.getItem('pct_history') || '[]');
+  let currentTab = 0;
+
+  // Format input field dengan separator titik (ribuan), jaga cursor position
+  function fmtInput(el, useThousands) {
+    if (!useThousands) return; // untuk persen, biarkan apa adanya
+    const pos = el.selectionStart;
+    const oldVal = el.value;
+    const oldLen = oldVal.length;
+
+    // Ambil raw number: hapus semua titik, boleh ada koma desimal
+    const raw = oldVal.replace(/\./g, '').replace(/[^0-9,]/g, '');
+    const parts = raw.split(',');
+    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const formatted = parts.length > 1 ? intPart + ',' + parts[1] : intPart;
+
+    el.value = formatted;
+    // Jaga posisi cursor
+    const diff = formatted.length - oldLen;
+    el.setSelectionRange(pos + diff, pos + diff);
+  }
+
+  // Parse nilai dari input (hapus titik separator)
+  function parseInput(id) {
+    const raw = document.getElementById(id).value.replace(/\./g, '').replace(',', '.');
+    return parseFloat(raw);
+  }
+
+  function fmt(n) {
+    if (Math.abs(n) >= 1e12) return (n/1e12).toLocaleString('id-ID', {maximumFractionDigits:3}) + ' T';
+    if (Math.abs(n) >= 1e9)  return (n/1e9).toLocaleString('id-ID', {maximumFractionDigits:3}) + ' M';
+    if (Math.abs(n) >= 1e6)  return (n/1e6).toLocaleString('id-ID', {maximumFractionDigits:3}) + ' jt';
+    return n.toLocaleString('id-ID', {maximumFractionDigits:4});
+  }
+
+  function fmtFull(n) {
+    return n.toLocaleString('id-ID', {maximumFractionDigits:2});
+  }
+
+  function setResult(boxId, valId, subId, copyId, rawVal, displayVal, sub) {
+    const box = document.getElementById(boxId);
+    const val = document.getElementById(valId);
+    const subEl = document.getElementById(subId);
+    const copyEl = document.getElementById(copyId);
+    val.textContent = displayVal;
+    subEl.textContent = sub || '';
+    box.classList.toggle('has-result', rawVal !== null);
+    copyEl.style.display = rawVal !== null ? 'block' : 'none';
+    val.classList.remove('pop');
+    void val.offsetWidth;
+    val.classList.add('pop');
+  }
+
+  function addHistory(expr, val) {
+    history.unshift({ expr, val, time: Date.now() });
+    if (history.length > 10) history.pop();
+    localStorage.setItem('pct_history', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    if (history.length === 0) {
+      list.innerHTML = '<div class="no-history">Belum ada kalkulasi</div>';
+      return;
+    }
+    list.innerHTML = history.map((h, i) =>
+      `<div class="history-item" onclick="restoreHistory(${i})">
+        <span class="h-expr">${h.expr}</span>
+        <span class="h-val">${h.val}</span>
+      </div>`
+    ).join('');
+  }
+
+  function restoreHistory(i) {
+    const item = document.querySelectorAll('.history-item')[i];
+    item.style.borderColor = 'var(--accent)';
+    setTimeout(() => item.style.borderColor = '', 600);
+  }
+
+  function calc0() {
+    const pct = parseInput('m0_pct');
+    const num = parseInput('m0_num');
+    if (isNaN(pct) || isNaN(num)) {
+      setResult('m0_box','m0_result','m0_sub','m0_copy', null, '—', '');
+      return;
+    }
+    const res = (pct / 100) * num;
+    setResult('m0_box','m0_result','m0_sub','m0_copy',
+      res, fmt(res), `= ${fmtFull(res)} (${pct}% dari ${fmtFull(num)})`);
+    addHistory(`${pct}% dari ${fmt(num)}`, fmt(res));
+  }
+
+  function calc1() {
+    const a = parseInput('m1_a');
+    const b = parseInput('m1_b');
+    if (isNaN(a) || isNaN(b) || b === 0) {
+      setResult('m1_box','m1_result','m1_sub','m1_copy', null, '—', '');
+      return;
+    }
+    const res = (a / b) * 100;
+    setResult('m1_box','m1_result','m1_sub','m1_copy',
+      res, res.toLocaleString('id-ID', {maximumFractionDigits:4}) + '%',
+      `${fmtFull(a)} dari ${fmtFull(b)}`);
+    addHistory(`${fmt(a)} dari ${fmt(b)}`, res.toFixed(2) + '%');
+  }
+
+  function calc2() {
+    const o = parseInput('m2_old');
+    const n = parseInput('m2_new');
+    if (isNaN(o) || isNaN(n) || o === 0) {
+      setResult('m2_box','m2_result','m2_sub','m2_copy', null, '—', '');
+      return;
+    }
+    const res = ((n - o) / o) * 100;
+    const sign = res >= 0 ? '+' : '';
+    const emoji = res >= 0 ? '📈' : '📉';
+    setResult('m2_box','m2_result','m2_sub','m2_copy',
+      res, sign + res.toLocaleString('id-ID', {maximumFractionDigits:2}) + '%',
+      `${emoji} ${fmtFull(o)} → ${fmtFull(n)} (selisih ${fmtFull(n - o)})`);
+    addHistory(`${fmt(o)} → ${fmt(n)}`, sign + res.toFixed(2) + '%');
+  }
+
+  function switchTab(i) {
+    currentTab = i;
+    document.querySelectorAll('.tab-btn').forEach((b, j) =>
+      b.classList.toggle('active', i === j));
+    document.querySelectorAll('.mode').forEach((m, j) =>
+      m.classList.toggle('active', i === j));
+  }
+
+  function setQuick(inputId, val) {
+    const el = document.getElementById(inputId);
+    el.value = val.toLocaleString('id-ID');
+    if (inputId.startsWith('m0')) calc0();
+    else if (inputId.startsWith('m1')) calc1();
+    else calc2();
+  }
+
+  function copyResult(valId, btnId) {
+    const txt = document.getElementById(valId).textContent;
+    navigator.clipboard.writeText(txt).catch(() => {});
+    const btn = document.getElementById(btnId);
+    btn.textContent = 'COPIED!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1500);
+  }
+
+  renderHistory();
+</script>
+</body>
+</html>
